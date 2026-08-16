@@ -1,0 +1,17 @@
+# Berkas ini hanya menangani sampah sistem operasi dan editor.
+#
+# Aturan khusus project tetap tinggal di tempatnya masing-masing —
+# backend/.gitignore dan frontend/.gitignore — karena Git membaca .gitignore
+# di setiap folder, bukan hanya di root. Jadi vendor/, node_modules/, dan .env
+# sudah terlindungi dari sana dan tidak perlu diulang di sini.
+
+# Sistem operasi
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editor
+.idea/
+.vscode/
+*.swp
+*.swo

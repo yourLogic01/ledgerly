@@ -1,0 +1,13 @@
+@import "tailwindcss";
+
+@layer base {
+  /*
+   * Browser memberi <th> aturan `text-align: center` di stylesheet bawaannya.
+   * Aturan langsung itu mengalahkan `text-left` yang diwariskan dari <table>,
+   * sehingga header tabel melenceng dari isi kolomnya. `inherit` mengembalikan
+   * pewarisan, jadi header cukup diatur sekali lewat class di <table>.
+   */
+  th {
+    text-align: inherit;
+  }
+}

@@ -1,0 +1,2122 @@
+{
+    "openapi": "3.0.0",
+    "info": {
+        "title": "Ledgerly API",
+        "description": "REST API Ledgerly: master kategori COA, master Chart of Account, transaksi, dan laporan Profit/Loss beserta export Excel & PDF.",
+        "contact": {
+            "name": "Ledgerly"
+        },
+        "version": "1.0.0"
+    },
+    "servers": [
+        {
+            "url": "http://localhost:8000",
+            "description": "Server pengembangan lokal"
+        }
+    ],
+    "paths": {
+        "/api/login": {
+            "post": {
+                "tags": [
+                    "Auth"
+                ],
+                "summary": "Login dan terbitkan token akses",
+                "description": "Dibatasi 6 percobaan per menit per IP. Pesan error sengaja tidak membedakan email tidak ditemukan dari password salah, untuk mencegah enumerasi akun.",
+                "operationId": "1b0e1db16de39121a21cd888d7231b83",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "email",
+                                    "password"
+                                ],
+                                "properties": {
+                                    "email": {
+                                        "type": "string",
+                                        "format": "email",
+                                        "example": "admin@ledgerly.test"
+                                    },
+                                    "password": {
+                                        "type": "string",
+                                        "format": "password",
+                                        "example": "password"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Login berhasil",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Login berhasil."
+                                        },
+                                        "data": {
+                                            "properties": {
+                                                "token": {
+                                                    "type": "string",
+                                                    "example": "1|StsAyNhKPBTtxUBVwNJyTWfPVhWIVtySLeOueNOo"
+                                                },
+                                                "user": {
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "integer",
+                                                            "example": 1
+                                                        },
+                                                        "name": {
+                                                            "type": "string",
+                                                            "example": "Admin Ledgerly"
+                                                        },
+                                                        "email": {
+                                                            "type": "string",
+                                                            "example": "admin@ledgerly.test"
+                                                        }
+                                                    },
+                                                    "type": "object"
+                                                }
+                                            },
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Email atau password salah",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ValidationError"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Terlalu banyak percobaan login",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Message"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/me": {
+            "get": {
+                "tags": [
+                    "Auth"
+                ],
+                "summary": "Profil pengguna yang sedang login",
+                "operationId": "7a26615ba1cd68bd29683d54ab948916",
+                "responses": {
+                    "200": {
+                        "description": "Profil berhasil diambil",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Profil pengguna berhasil diambil."
+                                        },
+                                        "data": {
+                                            "properties": {
+                                                "id": {
+                                                    "type": "integer",
+                                                    "example": 1
+                                                },
+                                                "name": {
+                                                    "type": "string",
+                                                    "example": "Admin Ledgerly"
+                                                },
+                                                "email": {
+                                                    "type": "string",
+                                                    "example": "admin@ledgerly.test"
+                                                }
+                                            },
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Belum terautentikasi",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Message"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/logout": {
+            "post": {
+                "tags": [
+                    "Auth"
+                ],
+                "summary": "Logout dan cabut token yang sedang dipakai",
+                "description": "Hanya token pada perangkat ini yang dihapus; sesi di perangkat lain tetap hidup.",
+                "operationId": "e55d86300e14426b8581b9ce29e2f691",
+                "responses": {
+                    "200": {
+                        "description": "Berhasil logout",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Message"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Belum terautentikasi",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Message"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/chart-of-accounts": {
+            "get": {
+                "tags": [
+                    "Chart of Account"
+                ],
+                "summary": "Daftar Chart of Account",
+                "description": "Berpaginasi. Parameter search mencocokkan kode maupun nama, dan tetap berlaku bersamaan dengan filter lain.",
+                "operationId": "c7750bbb0431afdbb718b097615ccb39",
+                "parameters": [
+                    {
+                        "name": "search",
+                        "in": "query",
+                        "description": "Cari pada kode atau nama COA",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        },
+                        "example": "gaji"
+                    },
+                    {
+                        "name": "coa_category_id",
+                        "in": "query",
+                        "description": "Saring berdasarkan kategori",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1
+                        }
+                    },
+                    {
+                        "name": "type",
+                        "in": "query",
+                        "description": "Saring lewat tipe kategori",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "income",
+                                "expense"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "per_page",
+                        "in": "query",
+                        "description": "Baris per halaman, 1 sampai 100",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 10,
+                            "maximum": 100,
+                            "minimum": 1
+                        }
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 1,
+                            "minimum": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Daftar berhasil diambil",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Daftar Chart of Account berhasil diambil."
+                                        },
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/ChartOfAccount"
+                                            }
+                                        },
+                                        "meta": {
+                                            "$ref": "#/components/schemas/PaginationMeta"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Belum terautentikasi",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Message"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Parameter query tidak valid",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ValidationError"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "Chart of Account"
+                ],
+                "summary": "Buat COA baru",
+                "operationId": "c173b7caa3f96a780f6cc1c7d653b312",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "code",
+                                    "name",
+                                    "coa_category_id"
+                                ],
+                                "properties": {
+                                    "code": {
+                                        "type": "string",
+                                        "example": "404",
+                                        "maxLength": 20
+                                    },
+                                    "name": {
+                                        "type": "string",
+                                        "example": "Bonus Tahunan",
+                                        "maxLength": 150
+                                    },
+                                    "coa_category_id": {
+                                        "type": "integer",
+                                        "example": 1
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Berhasil dibuat",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Chart of Account berhasil dibuat."
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/ChartOfAccount"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Belum terautentikasi",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Message"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validasi gagal, misalnya kode duplikat atau kategori tidak ada",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ValidationError"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/chart-of-accounts/{chart_of_account}": {
+            "get": {
+                "tags": [
+                    "Chart of Account"
+                ],
+                "summary": "Detail satu COA",
+                "operationId": "bbe726a38661e9366aac63ef335041bd",
+                "parameters": [
+                    {
+                        "name": "chart_of_account",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "example": 1
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Detail berhasil diambil",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Detail Chart of Account berhasil diambil."
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/ChartOfAccount"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Belum terautentikasi",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Message"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Data tidak ditemukan",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Message"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "put": {
+                "tags": [
+                    "Chart of Account"
+                ],
+                "summary": "Ubah COA",
+                "operationId": "19b1b1237841734e1d3748b3656f397c",
+                "parameters": [
+                    {
+                        "name": "chart_of_account",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "example": 1
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "code",
+                                    "name",
+                                    "coa_category_id"
+                                ],
+                                "properties": {
+                                    "code": {
+                                        "type": "string",
+                                        "example": "401",
+                                        "maxLength": 20
+                                    },
+                                    "name": {
+                                        "type": "string",
+                                        "example": "Gaji Karyawan",
+                                        "maxLength": 150
+                                    },
+                                    "coa_category_id": {
+                                        "type": "integer",
+                                        "example": 1
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Berhasil diubah",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Chart of Account berhasil diperbarui."
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/ChartOfAccount"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Belum terautentikasi",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Message"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Data tidak ditemukan",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Message"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validasi gagal",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ValidationError"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "delete": {
+                "tags": [
+                    "Chart of Account"
+                ],
+                "summary": "Hapus COA",
+                "description": "Soft delete. Ditolak dengan 409 bila COA masih memiliki transaksi.",
+                "operationId": "17dbdbc0e34b8dec9977db491bb5f5f7",
+                "parameters": [
+                    {
+                        "name": "chart_of_account",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "example": 9
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Berhasil dihapus",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Message"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Belum terautentikasi",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Message"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Data tidak ditemukan",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Message"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Masih memiliki transaksi",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Message"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/coa-categories": {
+            "get": {
+                "tags": [
+                    "COA Category"
+                ],
+                "summary": "Daftar kategori COA",
+                "description": "Berpaginasi. Pencarian memakai ILIKE sehingga tidak membedakan huruf besar/kecil.",
+                "operationId": "8318e9305aaf30edf4e15b09ef75a246",
+                "parameters": [
+                    {
+                        "name": "search",
+                        "in": "query",
+                        "description": "Cari pada nama kategori",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        },
+                        "example": "expense"
+                    },
+                    {
+                        "name": "type",
+                        "in": "query",
+                        "description": "Saring berdasarkan tipe",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "income",
+                                "expense"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "per_page",
+                        "in": "query",
+                        "description": "Baris per halaman, 1 sampai 100",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 10,
+                            "maximum": 100,
+                            "minimum": 1
+                        }
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 1,
+                            "minimum": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Daftar berhasil diambil",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Daftar kategori COA berhasil diambil."
+                                        },
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/CoaCategory"
+                                            }
+                                        },
+                                        "meta": {
+                                            "$ref": "#/components/schemas/PaginationMeta"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Belum terautentikasi",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Message"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Parameter query tidak valid",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ValidationError"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "COA Category"
+                ],
+                "summary": "Buat kategori COA baru",
+                "operationId": "bfa0fb42f4894aa0ae1a6ad6aafed41a",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "name",
+                                    "type"
+                                ],
+                                "properties": {
+                                    "name": {
+                                        "type": "string",
+                                        "example": "Bonus",
+                                        "maxLength": 100
+                                    },
+                                    "type": {
+                                        "type": "string",
+                                        "example": "income",
+                                        "enum": [
+                                            "income",
+                                            "expense"
+                                        ]
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Berhasil dibuat",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Kategori COA berhasil dibuat."
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/CoaCategory"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Belum terautentikasi",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Message"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validasi gagal",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ValidationError"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/coa-categories/{coa_category}": {
+            "get": {
+                "tags": [
+                    "COA Category"
+                ],
+                "summary": "Detail satu kategori COA",
+                "operationId": "0b38ec34f0cc3dd18723afc5261c459d",
+                "parameters": [
+                    {
+                        "name": "coa_category",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "example": 1
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Detail berhasil diambil",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Detail kategori COA berhasil diambil."
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/CoaCategory"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Belum terautentikasi",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Message"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Data tidak ditemukan",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Message"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "put": {
+                "tags": [
+                    "COA Category"
+                ],
+                "summary": "Ubah kategori COA",
+                "operationId": "9f445ce1708636000a70fe61b7aca2c1",
+                "parameters": [
+                    {
+                        "name": "coa_category",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "example": 1
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "name",
+                                    "type"
+                                ],
+                                "properties": {
+                                    "name": {
+                                        "type": "string",
+                                        "example": "Salary",
+                                        "maxLength": 100
+                                    },
+                                    "type": {
+                                        "type": "string",
+                                        "example": "income",
+                                        "enum": [
+                                            "income",
+                                            "expense"
+                                        ]
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Berhasil diubah",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Kategori COA berhasil diperbarui."
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/CoaCategory"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Belum terautentikasi",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Message"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Data tidak ditemukan",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Message"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validasi gagal",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ValidationError"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "delete": {
+                "tags": [
+                    "COA Category"
+                ],
+                "summary": "Hapus kategori COA",
+                "description": "Soft delete. Ditolak dengan 409 bila kategori masih dipakai oleh Chart of Account.",
+                "operationId": "9cd5d95edcc5a4a33bd91a96501c50df",
+                "parameters": [
+                    {
+                        "name": "coa_category",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "example": 1
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Berhasil dihapus",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Message"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Belum terautentikasi",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Message"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Data tidak ditemukan",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Message"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Masih dipakai oleh Chart of Account",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Message"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/reports/profit-loss": {
+            "get": {
+                "tags": [
+                    "Report"
+                ],
+                "summary": "Laporan Profit/Loss",
+                "description": "Pivot laba rugi: baris kategori, kolom bulan. Kategori tanpa transaksi tetap tampil bernilai 0. Rentang maksimal 24 bulan.",
+                "operationId": "3210bc8ca835ec5ebc17313b35b325c7",
+                "parameters": [
+                    {
+                        "name": "start_month",
+                        "in": "query",
+                        "description": "Bulan awal, format YYYY-MM",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        },
+                        "example": "2022-01"
+                    },
+                    {
+                        "name": "end_month",
+                        "in": "query",
+                        "description": "Bulan akhir, format YYYY-MM",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        },
+                        "example": "2022-03"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Laporan berhasil dibuat",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Laporan Profit/Loss berhasil dibuat."
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/ProfitLossReport"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Format bulan salah, urutan terbalik, atau rentang lebih dari 24 bulan",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ValidationError"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Belum terautentikasi",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Message"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/reports/profit-loss/excel": {
+            "get": {
+                "tags": [
+                    "Report"
+                ],
+                "summary": "Unduh laporan Profit/Loss sebagai Excel",
+                "description": "Mengembalikan file .xlsx. Nilai ditulis sebagai angka, bukan teks, sehingga rumus SUM di Excel tetap berfungsi.",
+                "operationId": "f30800ac7fe8a1ce011e8c31f1e0f3b6",
+                "parameters": [
+                    {
+                        "name": "start_month",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        },
+                        "example": "2022-01"
+                    },
+                    {
+                        "name": "end_month",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        },
+                        "example": "2022-03"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Berkas Excel",
+                        "headers": {
+                            "Content-Disposition": {
+                                "description": "attachment; filename=profit-loss-2022-01-sd-2022-03.xlsx",
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        },
+                        "content": {
+                            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                                "schema": {
+                                    "type": "string",
+                                    "format": "binary"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Parameter periode tidak valid",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ValidationError"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/reports/profit-loss/pdf": {
+            "get": {
+                "tags": [
+                    "Report"
+                ],
+                "summary": "Unduh laporan Profit/Loss sebagai PDF",
+                "description": "Mengembalikan file PDF A4 landscape.",
+                "operationId": "179f1976d76701c9176d8fe24b329778",
+                "parameters": [
+                    {
+                        "name": "start_month",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        },
+                        "example": "2022-01"
+                    },
+                    {
+                        "name": "end_month",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        },
+                        "example": "2022-03"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Berkas PDF",
+                        "headers": {
+                            "Content-Disposition": {
+                                "description": "attachment; filename=profit-loss-2022-01-sd-2022-03.pdf",
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        },
+                        "content": {
+                            "application/pdf": {
+                                "schema": {
+                                    "type": "string",
+                                    "format": "binary"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Parameter periode tidak valid",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ValidationError"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/transactions": {
+            "get": {
+                "tags": [
+                    "Transaction"
+                ],
+                "summary": "Daftar transaksi",
+                "description": "Berpaginasi, diurutkan tanggal menurun. Kombinasi coa_category_id + date_from + date_to dipakai frontend untuk drill-down dari sel laporan Profit/Loss.",
+                "operationId": "725f20b38693ae4dbc27fa0721c3fe4e",
+                "parameters": [
+                    {
+                        "name": "search",
+                        "in": "query",
+                        "description": "Cari pada deskripsi transaksi",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        },
+                        "example": "bensin"
+                    },
+                    {
+                        "name": "coa_id",
+                        "in": "query",
+                        "description": "Saring berdasarkan satu COA",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1
+                        }
+                    },
+                    {
+                        "name": "coa_category_id",
+                        "in": "query",
+                        "description": "Saring berdasarkan kategori COA",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1
+                        }
+                    },
+                    {
+                        "name": "type",
+                        "in": "query",
+                        "description": "Saring lewat tipe kategori",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "income",
+                                "expense"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "date_from",
+                        "in": "query",
+                        "description": "Tanggal awal inklusif, format YYYY-MM-DD",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "format": "date"
+                        },
+                        "example": "2022-02-01"
+                    },
+                    {
+                        "name": "date_to",
+                        "in": "query",
+                        "description": "Tanggal akhir inklusif, format YYYY-MM-DD",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "format": "date"
+                        },
+                        "example": "2022-02-28"
+                    },
+                    {
+                        "name": "per_page",
+                        "in": "query",
+                        "description": "Baris per halaman, 1 sampai 100",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 10,
+                            "maximum": 100,
+                            "minimum": 1
+                        }
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 1,
+                            "minimum": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Daftar berhasil diambil",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Daftar transaksi berhasil diambil."
+                                        },
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/Transaction"
+                                            }
+                                        },
+                                        "meta": {
+                                            "$ref": "#/components/schemas/PaginationMeta"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Belum terautentikasi",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Message"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Parameter query tidak valid, misalnya format tanggal salah",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ValidationError"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "Transaction"
+                ],
+                "summary": "Catat transaksi baru",
+                "description": "Tepat satu dari debit atau credit harus lebih besar dari nol. Aturan ini juga ditegakkan CHECK constraint di database.",
+                "operationId": "4aa9cd285d85ee59242cc555f6ba4b0d",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "transaction_date",
+                                    "coa_id",
+                                    "debit",
+                                    "credit"
+                                ],
+                                "properties": {
+                                    "transaction_date": {
+                                        "type": "string",
+                                        "format": "date",
+                                        "example": "2022-04-05"
+                                    },
+                                    "coa_id": {
+                                        "type": "integer",
+                                        "example": 5
+                                    },
+                                    "description": {
+                                        "type": "string",
+                                        "example": "Bensin April",
+                                        "nullable": true,
+                                        "maxLength": 255
+                                    },
+                                    "debit": {
+                                        "type": "number",
+                                        "format": "float",
+                                        "example": 300000,
+                                        "maximum": 10000000000000000,
+                                        "minimum": 0
+                                    },
+                                    "credit": {
+                                        "type": "number",
+                                        "format": "float",
+                                        "example": 0,
+                                        "maximum": 10000000000000000,
+                                        "minimum": 0
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Berhasil dicatat",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Transaksi berhasil dicatat."
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/Transaction"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Belum terautentikasi",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Message"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validasi gagal, termasuk debit dan credit terisi bersamaan atau kosong dua-duanya",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ValidationError"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/transactions/{transaction}": {
+            "get": {
+                "tags": [
+                    "Transaction"
+                ],
+                "summary": "Detail satu transaksi",
+                "operationId": "acfed7153e8d49695eb76b928a8f9d04",
+                "parameters": [
+                    {
+                        "name": "transaction",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "example": 1
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Detail berhasil diambil",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Detail transaksi berhasil diambil."
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/Transaction"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Belum terautentikasi",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Message"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Data tidak ditemukan",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Message"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "put": {
+                "tags": [
+                    "Transaction"
+                ],
+                "summary": "Ubah transaksi",
+                "operationId": "1ba2aca5b4fed447fab88f356718d634",
+                "parameters": [
+                    {
+                        "name": "transaction",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "example": 1
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "transaction_date",
+                                    "coa_id",
+                                    "debit",
+                                    "credit"
+                                ],
+                                "properties": {
+                                    "transaction_date": {
+                                        "type": "string",
+                                        "format": "date",
+                                        "example": "2022-04-05"
+                                    },
+                                    "coa_id": {
+                                        "type": "integer",
+                                        "example": 5
+                                    },
+                                    "description": {
+                                        "type": "string",
+                                        "example": "Bensin April (revisi)",
+                                        "nullable": true,
+                                        "maxLength": 255
+                                    },
+                                    "debit": {
+                                        "type": "number",
+                                        "format": "float",
+                                        "example": 325000,
+                                        "maximum": 10000000000000000,
+                                        "minimum": 0
+                                    },
+                                    "credit": {
+                                        "type": "number",
+                                        "format": "float",
+                                        "example": 0,
+                                        "maximum": 10000000000000000,
+                                        "minimum": 0
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Berhasil diubah",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Transaksi berhasil diperbarui."
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/Transaction"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Belum terautentikasi",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Message"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Data tidak ditemukan",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Message"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validasi gagal",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ValidationError"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "delete": {
+                "tags": [
+                    "Transaction"
+                ],
+                "summary": "Hapus transaksi",
+                "description": "Soft delete. Tidak ada data lain yang bergantung pada transaksi, jadi tidak ada pemeriksaan tambahan.",
+                "operationId": "450a6586cc2c64baba63f06560188755",
+                "parameters": [
+                    {
+                        "name": "transaction",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "example": 1
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Berhasil dihapus",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Message"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Belum terautentikasi",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Message"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Data tidak ditemukan",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Message"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        }
+    },
+    "components": {
+        "schemas": {
+            "ChartOfAccount": {
+                "title": "Chart of Account",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "example": 1
+                    },
+                    "code": {
+                        "type": "string",
+                        "example": "401"
+                    },
+                    "name": {
+                        "type": "string",
+                        "example": "Gaji Karyawan"
+                    },
+                    "coa_category_id": {
+                        "type": "integer",
+                        "example": 1
+                    },
+                    "category": {
+                        "$ref": "#/components/schemas/CoaCategory"
+                    },
+                    "transactions_count": {
+                        "description": "Hanya muncul pada endpoint index dan show.",
+                        "type": "integer",
+                        "example": 3
+                    },
+                    "created_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "updated_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                },
+                "type": "object"
+            },
+            "CoaCategory": {
+                "title": "COA Category",
+                "description": "Kategori Chart of Account. Kolom type menentukan apakah kategori ini masuk blok Income atau Expense pada laporan Profit/Loss.",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "example": 1
+                    },
+                    "name": {
+                        "type": "string",
+                        "example": "Salary"
+                    },
+                    "type": {
+                        "type": "string",
+                        "example": "income",
+                        "enum": [
+                            "income",
+                            "expense"
+                        ]
+                    },
+                    "accounts_count": {
+                        "description": "Jumlah COA yang memakai kategori ini. Hanya muncul pada endpoint index dan show.",
+                        "type": "integer",
+                        "example": 2
+                    },
+                    "created_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "updated_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                },
+                "type": "object"
+            },
+            "Message": {
+                "title": "Message",
+                "description": "Respons sederhana berisi satu pesan.",
+                "properties": {
+                    "message": {
+                        "type": "string",
+                        "example": "Transaksi dihapus."
+                    }
+                },
+                "type": "object"
+            },
+            "PaginationMeta": {
+                "title": "Pagination Meta",
+                "description": "Blok meta bawaan Laravel API Resource untuk hasil berpaginasi.",
+                "properties": {
+                    "current_page": {
+                        "type": "integer",
+                        "example": 1
+                    },
+                    "from": {
+                        "type": "integer",
+                        "example": 1
+                    },
+                    "last_page": {
+                        "type": "integer",
+                        "example": 3
+                    },
+                    "path": {
+                        "type": "string",
+                        "example": "http://localhost:8000/api/transactions"
+                    },
+                    "per_page": {
+                        "type": "integer",
+                        "example": 10
+                    },
+                    "to": {
+                        "type": "integer",
+                        "example": 10
+                    },
+                    "total": {
+                        "type": "integer",
+                        "example": 24
+                    }
+                },
+                "type": "object"
+            },
+            "ProfitLossReport": {
+                "title": "Profit/Loss Report",
+                "description": "Laporan laba rugi berbentuk pivot: baris kategori, kolom bulan. Net Income = Total Income dikurangi Total Expense.",
+                "properties": {
+                    "start_month": {
+                        "type": "string",
+                        "example": "2022-01"
+                    },
+                    "end_month": {
+                        "type": "string",
+                        "example": "2022-03"
+                    },
+                    "periods": {
+                        "description": "Daftar bulan yang menjadi kolom laporan, berurutan.",
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "example": "2022-01"
+                        }
+                    },
+                    "sections": {
+                        "properties": {
+                            "income": {
+                                "$ref": "#/components/schemas/ProfitLossSection"
+                            },
+                            "expense": {
+                                "$ref": "#/components/schemas/ProfitLossSection"
+                            }
+                        },
+                        "type": "object"
+                    },
+                    "net_income": {
+                        "$ref": "#/components/schemas/ProfitLossTotal"
+                    }
+                },
+                "type": "object"
+            },
+            "ProfitLossRow": {
+                "title": "Profit/Loss Row",
+                "description": "Satu baris kategori pada laporan. Kategori tanpa transaksi tetap muncul dengan nilai 0 agar struktur laporan stabil antar periode.",
+                "properties": {
+                    "category_id": {
+                        "type": "integer",
+                        "example": 1
+                    },
+                    "category": {
+                        "type": "string",
+                        "example": "Salary"
+                    },
+                    "amounts": {
+                        "description": "Peta bulan (YYYY-MM) ke nominal. Untuk kategori income nilainya credit dikurangi debit, untuk expense sebaliknya.",
+                        "type": "object",
+                        "example": {
+                            "2022-01": 12000000,
+                            "2022-02": 12000000,
+                            "2022-03": 12000000
+                        },
+                        "additionalProperties": {
+                            "type": "number",
+                            "format": "float"
+                        }
+                    },
+                    "total": {
+                        "type": "number",
+                        "format": "float",
+                        "example": 36000000
+                    }
+                },
+                "type": "object"
+            },
+            "ProfitLossSection": {
+                "title": "Profit/Loss Section",
+                "description": "Satu blok laporan (income atau expense) beserta baris totalnya.",
+                "properties": {
+                    "rows": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ProfitLossRow"
+                        }
+                    },
+                    "total": {
+                        "$ref": "#/components/schemas/ProfitLossTotal"
+                    }
+                },
+                "type": "object"
+            },
+            "ProfitLossTotal": {
+                "title": "Profit/Loss Total",
+                "description": "Baris penjumlahan: Total Income, Total Expense, atau Net Income.",
+                "properties": {
+                    "amounts": {
+                        "type": "object",
+                        "example": {
+                            "2022-01": 17500000,
+                            "2022-02": 18000000,
+                            "2022-03": 15500000
+                        },
+                        "additionalProperties": {
+                            "type": "number",
+                            "format": "float"
+                        }
+                    },
+                    "total": {
+                        "type": "number",
+                        "format": "float",
+                        "example": 51000000
+                    }
+                },
+                "type": "object"
+            },
+            "Transaction": {
+                "title": "Transaction",
+                "description": "Satu baris transaksi. Tepat satu dari debit atau credit harus lebih besar dari nol.",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "example": 1
+                    },
+                    "transaction_date": {
+                        "type": "string",
+                        "format": "date",
+                        "example": "2022-01-01"
+                    },
+                    "coa_id": {
+                        "type": "integer",
+                        "example": 1
+                    },
+                    "coa": {
+                        "$ref": "#/components/schemas/ChartOfAccount"
+                    },
+                    "description": {
+                        "type": "string",
+                        "example": "Gaji Di Perusahaan A",
+                        "nullable": true
+                    },
+                    "debit": {
+                        "type": "number",
+                        "format": "float",
+                        "example": 0
+                    },
+                    "credit": {
+                        "type": "number",
+                        "format": "float",
+                        "example": 5000000
+                    },
+                    "created_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "updated_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                },
+                "type": "object"
+            },
+            "ValidationError": {
+                "title": "Validation Error",
+                "description": "Bentuk respons 422 standar Laravel.",
+                "properties": {
+                    "message": {
+                        "type": "string",
+                        "example": "The name has already been taken."
+                    },
+                    "errors": {
+                        "type": "object",
+                        "example": {
+                            "name": [
+                                "The name has already been taken."
+                            ]
+                        },
+                        "additionalProperties": {
+                            "type": "array",
+                            "items": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                },
+                "type": "object"
+            }
+        },
+        "securitySchemes": {
+            "bearerAuth": {
+                "type": "http",
+                "description": "Tempelkan token yang dikembalikan POST /api/login. Cukup tokennya saja, tanpa awalan \"Bearer\".",
+                "name": "Authorization",
+                "in": "header",
+                "scheme": "bearer"
+            }
+        }
+    },
+    "tags": [
+        {
+            "name": "Auth",
+            "description": "Login, profil pengguna, dan logout"
+        },
+        {
+            "name": "COA Category",
+            "description": "Master kategori Chart of Account (income / expense)"
+        },
+        {
+            "name": "Chart of Account",
+            "description": "Master Chart of Account"
+        },
+        {
+            "name": "Transaction",
+            "description": "Transaksi debit / credit"
+        },
+        {
+            "name": "Report",
+            "description": "Laporan Profit/Loss dan export-nya"
+        }
+    ]
+}
