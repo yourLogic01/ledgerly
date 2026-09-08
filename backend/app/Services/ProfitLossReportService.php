@@ -21,7 +21,7 @@ class ProfitLossReportService
         foreach (['income', 'expense'] as $type) {
             $rows = [];
 
-            foreach ($this->categories($type) as $category) {
+            foreach ($this->categories($type, $start, $end) as $category) {
                 $amounts = [];
 
                 foreach ($periods as $period) {
@@ -75,9 +75,21 @@ class ProfitLossReportService
         return $periods;
     }
 
-    private function categories(string $type): Collection
+    private function categories(string $type, CarbonImmutable $start, CarbonImmutable $end): Collection
     {
-        return CoaCategory::where('type', $type)->orderBy('id')->get();
+        return CoaCategory::query()
+            ->where('type', $type)
+            ->whereExists(function ($query) use ($start, $end) {
+                $query->select(DB::raw(1))
+                    ->from('transactions as t')
+                    ->join('chart_of_accounts as a', 'a.id', '=', 't.coa_id')
+                    ->whereColumn('a.coa_category_id', 'coa_categories.id')
+                    ->whereNull('t.deleted_at')
+                    ->whereNull('a.deleted_at')
+                    ->whereBetween('t.transaction_date', [$start->toDateString(), $end->toDateString()]);
+            })
+            ->orderBy('id')
+            ->get();
     }
 
     /** Satu query untuk seluruh laporan: total debit & credit per kategori per bulan. */

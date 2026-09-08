@@ -12,6 +12,7 @@ Aplikasi pencatatan **Chart of Account** dan **Laporan Profit/Loss**. Backend La
 - [Akun demo](#akun-demo)
 - [Dokumentasi API](#dokumentasi-api)
 - [Data contoh](#data-contoh)
+- [Skema database](#skema-database)
 - [Struktur project](#struktur-project)
 - [Perintah yang sering dipakai](#perintah-yang-sering-dipakai)
 
@@ -148,10 +149,101 @@ Angkanya sengaja disusun agar laporan aplikasi identik dengan tabel contoh di so
 
 ---
 
+## Skema database
+
+```mermaid
+erDiagram
+    COA_CATEGORIES ||--o{ CHART_OF_ACCOUNTS : "hasMany accounts"
+    CHART_OF_ACCOUNTS ||--o{ TRANSACTIONS : "hasMany transactions"
+    USERS ||--o{ PERSONAL_ACCESS_TOKENS : "hasMany tokens"
+
+    COA_CATEGORIES {
+        bigint id PK
+        varchar name UK "maks 100, unik hanya saat deleted_at NULL"
+        varchar type "CHECK income atau expense"
+        timestamp created_at
+        timestamp updated_at
+        timestamp deleted_at "soft delete"
+    }
+
+    CHART_OF_ACCOUNTS {
+        bigint id PK
+        varchar code UK "maks 20, unik hanya saat deleted_at NULL"
+        varchar name "maks 150"
+        bigint coa_category_id FK "ON DELETE RESTRICT"
+        timestamp created_at
+        timestamp updated_at
+        timestamp deleted_at "soft delete"
+    }
+
+    TRANSACTIONS {
+        bigint id PK
+        date transaction_date "index bersama coa_id"
+        bigint coa_id FK "ON DELETE RESTRICT"
+        varchar description "maks 255, nullable"
+        numeric debit "18,2 - CHECK tepat satu sisi terisi"
+        numeric credit "18,2 - CHECK tepat satu sisi terisi"
+        timestamp created_at
+        timestamp updated_at
+        timestamp deleted_at "soft delete"
+    }
+
+    USERS {
+        bigint id PK
+        varchar name
+        varchar email UK
+        timestamp email_verified_at
+        varchar password "hashed"
+        varchar remember_token
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    PERSONAL_ACCESS_TOKENS {
+        bigint id PK
+        varchar tokenable_type "relasi polimorfik ke users"
+        bigint tokenable_id
+        text name
+        varchar token UK "hash SHA-256, bukan token aslinya"
+        text abilities
+        timestamp last_used_at
+        timestamp expires_at
+        timestamp created_at
+        timestamp updated_at
+    }
+```
+
+### Index
+
+| Tabel               | Index                                    | Catatan                                                                           |
+| ------------------- | ---------------------------------------- | --------------------------------------------------------------------------------- |
+| `coa_categories`    | `name` UNIQUE `WHERE deleted_at IS NULL` | partial index, agar nama yang sudah dihapus bisa dipakai lagi                     |
+| `chart_of_accounts` | `code` UNIQUE `WHERE deleted_at IS NULL` | sama, untuk kode COA                                                              |
+| `chart_of_accounts` | `coa_category_id`                        | dibuat manual; PostgreSQL tidak membuat index FK otomatis                         |
+| `transactions`      | `(transaction_date, coa_id)`             | dipakai query laporan: saring rentang tanggal lalu kelompokkan per COA            |
+| `transactions`      | `coa_id`                                 | terpisah, karena index komposit di atas tidak melayani pencarian by `coa_id` saja |
+
+### Constraint
+
+```sql
+-- coa_categories: hasil terjemahan $table->enum('type', ['income', 'expense'])
+CHECK (type IN ('income', 'expense'))
+
+-- transactions: tepat satu sisi terisi, tidak boleh negatif
+CHECK (
+    debit >= 0 AND credit >= 0
+    AND ((debit > 0 AND credit = 0) OR (credit > 0 AND debit = 0))
+)
+```
+
+Kedua foreign key memakai `ON DELETE RESTRICT`. Karena ketiga tabel inti memakai soft
+delete, penghapusan lewat aplikasi berupa `UPDATE` — sehingga RESTRICT tidak ikut
+bereaksi, dan pemeriksaan "masih dipakai?" dilakukan di controller.
+
 ## Struktur project
 
 ```
-master-and-report/
+ledgerly/
 ├── backend/                      Laravel 12 — REST API
 │   ├── app/
 │   │   ├── Exports/              ProfitLossExport (Excel)

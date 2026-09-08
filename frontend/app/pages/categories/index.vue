@@ -172,7 +172,7 @@ async function remove() {
               </td>
               <td class="px-4 py-3 text-slate-600">{{ row.accounts_count ?? 0 }}</td>
               <td class="px-4 py-3 text-right">
-                <button type="button" class="rounded-md px-2 py-1 font-medium text-slate-600 transition hover:bg-slate-200 hover:text-slate-900" @click="openEdit(row)">Ubah</button>
+                <button type="button" class="rounded-md px-2 py-1 font-medium text-slate-600 transition hover:bg-slate-200 hover:text-slate-900" @click="openEdit(row)">Edit</button>
                 <button type="button" class="rounded-md px-2 py-1 font-medium text-rose-600 transition hover:bg-rose-100 hover:text-rose-800" @click="deleting = row">Hapus</button>
               </td>
             </tr>

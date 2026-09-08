@@ -7,8 +7,13 @@ const { $api } = useNuxtApp();
 const { download, downloading } = useDownload();
 
 // Default ke periode data contoh agar halaman langsung berisi.
-const startMonth = ref("2022-01");
-const endMonth = ref("2022-03");
+const year = ref("2022");
+
+const startMonth = computed(() => `${year.value}-01`);
+const endMonth = computed(() => `${year.value}-12`);
+
+const currentYear = new Date().getFullYear();
+const yearOptions = Array.from({ length: 7 }, (_, i) => String(currentYear - i));
 
 const { data, status, error } = useAsyncData(
   "profit-loss",
@@ -89,22 +94,10 @@ const drillTruncated = computed(() => drillCount.value > drillRows.value.length)
       <!-- h-10 dikunci di input dan tombol: input[type=month] punya tinggi bawaan browser. -->
       <div class="flex flex-wrap items-end gap-2">
         <div>
-          <label class="block text-xs text-slate-500" for="from">Dari bulan</label>
-          <input
-            id="from"
-            v-model="startMonth"
-            type="month"
-            class="mt-1 h-10 rounded-lg border border-slate-300 px-3 text-sm outline-none focus:border-slate-900"
-          >
-        </div>
-        <div>
-          <label class="block text-xs text-slate-500" for="to">Sampai bulan</label>
-          <input
-            id="to"
-            v-model="endMonth"
-            type="month"
-            class="mt-1 h-10 rounded-lg border border-slate-300 px-3 text-sm outline-none focus:border-slate-900"
-          >
+          <label class="block text-xs text-slate-500" for="year">Tahun</label>
+          <select id="year" v-model="year" class="mt-1 h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm outline-none focus:border-slate-900">
+            <option v-for="y in yearOptions" :key="y" :value="y">{{ y }}</option>
+          </select>
         </div>
 
         <button
@@ -113,16 +106,7 @@ const drillTruncated = computed(() => drillCount.value > drillRows.value.length)
           class="inline-flex h-10 items-center gap-2 rounded-lg bg-emerald-600 px-3.5 text-sm font-medium text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
           @click="exportFile('excel')"
         >
-          <svg
-            class="size-4"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.8"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-          >
+          <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <rect x="4" y="4" width="16" height="16" rx="1.5" />
             <path d="M4 10h16M4 15h16M10 4v16" />
           </svg>
@@ -135,16 +119,7 @@ const drillTruncated = computed(() => drillCount.value > drillRows.value.length)
           class="inline-flex h-10 items-center gap-2 rounded-lg bg-rose-600 px-3.5 text-sm font-medium text-white transition hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-50"
           @click="exportFile('pdf')"
         >
-          <svg
-            class="size-4"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.8"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-          >
+          <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
             <path d="M14 3v5h5" />
             <path d="M9 13h6M9 17h4" />
@@ -158,11 +133,7 @@ const drillTruncated = computed(() => drillCount.value > drillRows.value.length)
       {{ rangeError }}
     </p>
 
-    <p
-      v-if="feedback"
-      class="mt-4 rounded-lg px-3 py-2 text-sm"
-      :class="feedback.kind === 'ok' ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'"
-    >
+    <p v-if="feedback" class="mt-4 rounded-lg px-3 py-2 text-sm" :class="feedback.kind === 'ok' ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'">
       {{ feedback.text }}
     </p>
 
@@ -281,8 +252,7 @@ const drillTruncated = computed(() => drillCount.value > drillRows.value.length)
         </table>
 
         <p v-if="drillTruncated" class="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">
-          Menampilkan {{ drillRows.length }} dari {{ drillCount }} transaksi. Jumlah di atas
-          hanya menghitung baris yang tampil, jadi belum tentu sama dengan nilai sel laporan.
+          Menampilkan {{ drillRows.length }} dari {{ drillCount }} transaksi. Jumlah di atas hanya menghitung baris yang tampil, jadi belum tentu sama dengan nilai sel laporan.
         </p>
       </div>
     </AppModal>
